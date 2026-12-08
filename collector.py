@@ -13,10 +13,13 @@ OUT_FILE = "docs/data.json"
 
 # ---- Tuning knobs (safe defaults for the free 10,000 units/day + 100 searches/day) ----
 SEARCHES_PER_RUN = int(os.environ.get("SEARCHES_PER_RUN", "12"))   # 8 runs/day x 12 = 96 searches
-DISCOVER_MIN_VIDEO_VIEWS = 1_000_000   # a Short must have 1M+ views in <48h to put its channel on radar
+DISCOVER_MIN_VIDEO_VIEWS = 100_000     # wide net: a Short with 100K+ views from the last 7 days puts its channel in the pool
+DISCOVER_MAX_AGE_DAYS = 7
+SHOW_MIN_48H = 1_000_000               # the site only ever shows channels doing 1M+ in the last 48h
+HOT_REFRESH_HOURS = 12                 # channels at 1M+ get their Shorts/avg views refreshed every 12h
 SHORTS_SHARE_MIN = 0.6                 # 60%+ of uploads must be Shorts to count as a Shorts channel
-DETAIL_REFRESH_HOURS = 12              # full refresh of a channel's recent Shorts (costs ~2 units)
-DROP_AFTER_DAYS = 7                    # stop tracking channels that haven't been hot for a week
+DETAIL_REFRESH_HOURS = 24              # full refresh of a channel's recent Shorts (costs ~2 units)
+DROP_AFTER_DAYS = 10                   # drop pool channels that haven't hit 1M+/48h in 10 days
 HOT_48H = 1_000_000                    # "hot" = 1M+ in 48h
 UNIT_BUDGET_PER_RUN = 1100             # hard stop so 8 runs never blow the daily quota
 
@@ -124,7 +127,12 @@ def discover(state):
             if vid:
                 video_ids.append(vid)
     state["cursor"] = (cursor + SEARCHES_PER_RUN) % len(combos)
+    print(f"[discover] {searches_used} YouTube searches -> {len(video_ids)} videos")
+    return video_ids
 
+
+def vet_videos(state, video_ids):
+    """Check candidate videos with the cheap videos endpoint; return channels worth tracking."""
     video_ids = list(dict.fromkeys(video_ids))
     new_channels = set()
     for batch in chunks(video_ids):
@@ -132,11 +140,86 @@ def discover(state):
         for v in (res or {}).get("items", []):
             views = int(v.get("statistics", {}).get("viewCount", 0))
             cid = v["snippet"]["channelId"]
-            if views >= DISCOVER_MIN_VIDEO_VIEWS and cid not in state["channels"] \
+            pub = v["snippet"].get("publishedAt")
+            fresh = bool(pub) and now() - parse(pub) <= timedelta(days=DISCOVER_MAX_AGE_DAYS)
+            if views >= DISCOVER_MIN_VIDEO_VIEWS and fresh and cid not in state["channels"] \
                     and cid not in state["not_shorts"]:
                 new_channels.add(cid)
-    print(f"[discover] {searches_used} searches, {len(video_ids)} videos, {len(new_channels)} new channels")
+    print(f"[vet] {len(video_ids)} candidate videos -> {len(new_channels)} new channels")
     return list(new_channels)
+
+
+# ------------------------------------------------------------------ Apify boost (optional)
+APIFY_TOKEN = os.environ.get("APIFY_TOKEN", "").strip()
+APIFY_ACTOR = os.environ.get("APIFY_ACTOR", "streamers~youtube-scraper")
+APIFY_SHORTS_PER_RUN = int(os.environ.get("APIFY_SHORTS_PER_RUN", "800"))
+APIFY_QUERIES_PER_RUN = 20
+APIFY_EVERY_HOURS = int(os.environ.get("APIFY_EVERY_HOURS", "6"))   # spend control: boost every 6h
+APIFY_KEYWORDS = [
+    "funny", "prank", "satisfying", "asmr", "food", "cooking", "street food", "mukbang", "challenge",
+    "experiment", "science", "facts", "history", "story time", "reddit stories", "motivation", "fitness",
+    "gym", "football", "basketball", "soccer skills", "cars", "supercar", "trucks", "animals", "dog",
+    "cat", "wildlife", "fishing", "diy", "life hacks", "cleaning", "restoration", "woodworking",
+    "construction", "magic trick", "dance", "music", "singing", "gaming", "minecraft", "roblox",
+    "fortnite", "gta", "animation", "cartoon", "kids", "family", "couple", "skit", "comedy", "movie clips",
+    "tv show clips", "celebrity", "interview", "podcast clips", "money", "business", "luxury", "travel",
+    "makeup", "fashion", "hair transformation", "art", "drawing", "slime", "lego", "toys", "unboxing",
+    "tech", "iphone", "ai", "survival", "military", "police", "fails", "wholesome", "baby",
+]
+
+
+def apify_request(method, path, body=None):
+    url = "https://api.apify.com/v2/" + path
+    data = json.dumps(body).encode() if body is not None else None
+    req = urllib.request.Request(url, data=data, method=method, headers={
+        "Authorization": "Bearer " + APIFY_TOKEN, "Content-Type": "application/json"})
+    with urllib.request.urlopen(req, timeout=60) as r:
+        return json.load(r)
+
+
+def apify_discover(state):
+    """Scrape Shorts search results (most viewed, this week) for a rotating set of niche keywords."""
+    if not APIFY_TOKEN:
+        return []
+    last = state.get("apify_at")
+    if last and now() - parse(last) < timedelta(hours=APIFY_EVERY_HOURS) - timedelta(minutes=20) \
+            and not os.environ.get("APIFY_FORCE"):
+        print("[apify] skipped (ran recently)")
+        return []
+    cur = state.get("apify_cursor", 0)
+    queries = [APIFY_KEYWORDS[(cur + i) % len(APIFY_KEYWORDS)] for i in range(APIFY_QUERIES_PER_RUN)]
+    per_q = max(5, APIFY_SHORTS_PER_RUN // len(queries))
+    body = {"searchQueries": queries, "maxResults": 0, "maxResultsShorts": per_q, "maxResultStreams": 0,
+            "sortingOrder": "views", "dateFilter": "week"}
+    try:
+        run = apify_request("POST", f"acts/{APIFY_ACTOR}/runs?maxItems={APIFY_SHORTS_PER_RUN}", body)["data"]
+        run_id, ds = run["id"], run["defaultDatasetId"]
+        for _ in range(60):  # wait up to ~15 min
+            status = apify_request("GET", f"actor-runs/{run_id}")["data"]["status"]
+            if status not in ("READY", "RUNNING"):
+                break
+            time.sleep(15)
+        else:
+            apify_request("POST", f"actor-runs/{run_id}/abort")
+        items = apify_request("GET", f"datasets/{ds}/items?clean=true&format=json&limit={APIFY_SHORTS_PER_RUN}")
+    except Exception as e:
+        print(f"[apify] failed: {e}", file=sys.stderr)
+        return []
+    state["apify_cursor"] = (cur + APIFY_QUERIES_PER_RUN) % len(APIFY_KEYWORDS)
+    state["apify_at"] = iso(now())
+    ids = []
+    for it in items if isinstance(items, list) else []:
+        vid = it.get("id") or ""
+        url = it.get("url") or ""
+        if not (len(vid) == 11) and url:
+            for marker in ("/shorts/", "v=", "youtu.be/"):
+                if marker in url:
+                    vid = url.split(marker, 1)[1][:11]
+                    break
+        if len(vid) == 11:
+            ids.append(vid)
+    print(f"[apify] {len(items)} results ({status}) -> {len(ids)} video ids")
+    return ids
 
 
 # ------------------------------------------------------------------ tracking
@@ -249,49 +332,52 @@ def main():
     if not KEY:
         sys.exit("Missing YT_API_KEY environment variable.")
     state = load_state()
-    try:
-        new_ids = discover(state)
-        snapshot_channels(state, new_ids + list(state["channels"].keys()))
-
-        # new channels: details now, then drop the ones that aren't Shorts-first
-        for cid in new_ids:
-            if cid in state["channels"]:
-                refresh_details(state, cid)
-                if not is_shorts_channel(state["channels"][cid]):
-                    state["not_shorts"][cid] = iso(now())
-                    del state["channels"][cid]
-
-        # existing channels: refresh the stale ones, hottest first
-        def staleness(item):
-            cid, ch = item
-            return ch.get("detail_at", "")
-        for cid, ch in sorted(state["channels"].items(), key=staleness):
-            last = ch.get("detail_at")
-            if not last or now() - parse(last) >= timedelta(hours=DETAIL_REFRESH_HOURS):
-                refresh_details(state, cid)
-    except QuotaHit as e:
-        print(f"[info] stopped early: {e}")
-
-    # compute realtime + prune cold channels
     t = iso(now())
+    try:
+        # 1. find candidates (YouTube search + optional Apify), keep channels with a fresh 100K+ Short
+        candidates = discover(state) + apify_discover(state)
+        new_ids = vet_videos(state, candidates)
+        for cid in new_ids:
+            state["channels"][cid] = {"snaps": [], "first_seen": t}
+
+        # 2. snapshot EVERY pooled channel's total views (50 channels per unit) -> exact 48h gains
+        snapshot_channels(state, list(state["channels"].keys()))
+        for ch in state["channels"].values():
+            ch["rt48"], ch["rt_kind"] = realtime_48h(ch)
+
+        # 3. verify unchecked channels (Shorts-first?), hottest first, then oldest in the queue
+        def is_due(ch):
+            last = ch.get("detail_at")
+            if not last:
+                return True
+            hot = ch.get("rt48", 0) >= SHOW_MIN_48H
+            return hot and now() - parse(last) >= timedelta(hours=HOT_REFRESH_HOURS)
+        queue = [(cid, ch) for cid, ch in state["channels"].items() if is_due(ch)]
+        queue.sort(key=lambda kv: (bool(kv[1].get("detail_at")), -kv[1].get("rt48", 0), kv[1].get("first_seen", "")))
+        for cid, ch in queue:
+            refresh_details(state, cid)
+            if not is_shorts_channel(state["channels"][cid]):
+                state["not_shorts"][cid] = iso(now())
+                del state["channels"][cid]
+    except QuotaHit as e:
+        print(f"[info] quota budget reached for this run, rest continues next run ({e})")
+
+    # 4. final 48h numbers + prune channels that never get hot
     for cid in list(state["channels"].keys()):
         ch = state["channels"][cid]
-        rt, kind = realtime_48h(ch)
-        ch["rt48"], ch["rt_kind"] = rt, kind
-        if rt >= HOT_48H:
+        ch["rt48"], ch["rt_kind"] = realtime_48h(ch)
+        if ch["rt48"] >= SHOW_MIN_48H:
             ch["hot_at"] = t
         last_hot = parse(ch.get("hot_at") or ch.get("first_seen", t))
         if now() - last_hot > timedelta(days=DROP_AFTER_DAYS):
             del state["channels"][cid]
-    # keep the not-shorts blocklist from growing forever
     state["not_shorts"] = {k: v for k, v in state["not_shorts"].items()
                            if now() - parse(v) < timedelta(days=30)}
-
     save_state(state)
 
     out = []
     for cid, ch in state["channels"].items():
-        if "shorts" not in ch:
+        if "shorts" not in ch or ch.get("rt48", 0) < SHOW_MIN_48H:
             continue
         out.append({
             "id": cid, "title": ch.get("title"), "handle": ch.get("handle"), "thumb": ch.get("thumb"),
@@ -303,10 +389,12 @@ def main():
             "top": ch.get("top", []),
         })
     out.sort(key=lambda c: c["rt48"], reverse=True)
+    pending = sum(1 for ch in state["channels"].values() if "shorts" not in ch)
     os.makedirs("docs", exist_ok=True)
     with open(OUT_FILE, "w") as f:
-        json.dump({"updated": t, "channels": out}, f, separators=(",", ":"))
-    print(f"[done] tracking {len(state['channels'])} channels | units used {units_used} | searches {searches_used}")
+        json.dump({"updated": t, "pool": len(state["channels"]), "channels": out}, f, separators=(",", ":"))
+    print(f"[done] pool {len(state['channels'])} channels ({pending} awaiting check) | showing {len(out)} at 1M+/48h"
+          f" | units {units_used} | searches {searches_used}")
 
 
 if __name__ == "__main__":

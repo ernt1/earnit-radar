@@ -24,6 +24,7 @@ jobs:
       - name: Run collector
         env:
           YT_API_KEY: ${{ secrets.YT_API_KEY }}
+          APIFY_TOKEN: ${{ secrets.APIFY_TOKEN }}
         run: python collector.py
       - name: Save results
         run: |

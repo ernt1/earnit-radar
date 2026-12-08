@@ -118,7 +118,6 @@
       <div class="seg" id="views">
         <button data-v="10000000" class="on red">10M+</button>
         <button data-v="1000000">1M+</button>
-        <button data-v="0">Any</button>
       </div>
     </div>
     <div class="f">
@@ -277,7 +276,8 @@ fetch("data.json?t=" + Date.now()).then(r => r.json()).then(d => {
   maxUploads = Math.max(1, ...ALL.map(c => c.shorts || 0));
   $("maxUpRange").max = maxUploads; $("maxUp").max = maxUploads;
   $("maxUpRange").value = maxUploads; $("maxUp").value = maxUploads; S.maxUp = maxUploads;
-  const tick = () => $("updated").textContent = "Updated " + ago(d.updated) + " · " + ALL.length.toLocaleString() + " channels tracked";
+  const pool = d.pool || ALL.length;
+  const tick = () => $("updated").textContent = "Updated " + ago(d.updated) + " · watching " + pool.toLocaleString() + " channels";
   tick(); setInterval(tick, 30000);
   const exact = ALL.filter(c => c.rt_kind === "exact").length;
   $("note").textContent = exact ? `${exact} with live 48h data` : "48h figures are estimates until tracking passes 48h";
