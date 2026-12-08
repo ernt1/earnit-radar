@@ -33,7 +33,7 @@
   .sub{margin-top:10px;color:var(--ink2);font-size:16px;max-width:640px}
 
   /* filters */
-  .filters{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;grid-template-columns:auto 1fr auto auto;gap:18px 26px;align-items:end}
+  .filters{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;grid-template-columns:auto 1fr auto auto auto;gap:18px 26px;align-items:end}
   .f label{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
   .seg{display:inline-flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
   .seg button{font:inherit;font-weight:700;font-size:14px;padding:9px 16px;background:#fff;border:0;cursor:pointer;color:var(--ink)}
@@ -131,6 +131,14 @@
       </select>
     </div>
     <div class="f">
+      <label>Language</label>
+      <select id="lang">
+        <option value="en">English</option>
+        <option value="other">Non-English</option>
+        <option value="">Any language</option>
+      </select>
+    </div>
+    <div class="f">
       <label>Sort by</label>
       <select id="sort">
         <option value="rt48">48h views</option>
@@ -154,7 +162,7 @@
 <script>
 const PAGE = 15;
 let ALL = [], VIEW = [], shown = 0, maxUploads = 1;
-const S = { minViews: 10000000, minUp: 1, maxUp: Infinity, age: 0, sort: "rt48", q: "" };
+const S = { minViews: 10000000, minUp: 1, maxUp: Infinity, age: 0, sort: "rt48", q: "", lang: "en" };
 const $ = id => document.getElementById(id);
 
 const fmt = n => {
@@ -175,6 +183,7 @@ function apply() {
     c.rt48 >= S.minViews &&
     c.shorts >= S.minUp && c.shorts <= S.maxUp &&
     (!S.age || (days(c.created) ?? 1e9) <= S.age) &&
+    (!S.lang || (c.lang || "unknown") === S.lang) &&
     (!q || (c.title||"").toLowerCase().includes(q) || (c.handle||"").toLowerCase().includes(q) ||
       (c.top||[]).some(v => (v.title||"").toLowerCase().includes(q)))
   );
@@ -212,6 +221,7 @@ function card(c, i) {
       </div>
       <div class="badges">
         ${isNew ? `<span class="badge new">NEW CHANNEL</span>` : ""}
+        ${c.lang === "en" ? `<span class="badge">English</span>` : ""}
         ${c.last_upload ? `<span class="badge">Last upload ${ago(c.last_upload)}</span>` : ""}
         <span class="badge">Created ${c.created ? new Date(c.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "—"}</span>
       </div>
@@ -248,6 +258,7 @@ $("maxUp").addEventListener("change", e => syncMax(Math.max(1, +e.target.value |
 $("minUp").addEventListener("change", e => { S.minUp = Math.max(1, +e.target.value || 1); apply(); });
 $("age").addEventListener("change", e => { S.age = +e.target.value; apply(); });
 $("sort").addEventListener("change", e => { S.sort = e.target.value; apply(); });
+$("lang").addEventListener("change", e => { S.lang = e.target.value; apply(); });
 let t; $("q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value; apply(); }, 150); });
 
 fetch("data.json?t=" + Date.now()).then(r => r.json()).then(d => {

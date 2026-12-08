@@ -111,6 +111,8 @@ def discover(state):
                       publishedAfter=after, maxResults=50, regionCode=region)
         if kw:
             params["q"] = kw
+        if region in EN_REGIONS:
+            params["relevanceLanguage"] = "en"
         try:
             res = api("search", **params)
         except QuotaHit:
@@ -181,6 +183,7 @@ def refresh_details(state, cid):
             "title": v["snippet"].get("title", "")[:120],
             "views": int(v.get("statistics", {}).get("viewCount", 0)),
             "published": v["snippet"].get("publishedAt", ""),
+            "lang": (v["snippet"].get("defaultAudioLanguage") or v["snippet"].get("defaultLanguage") or "").lower(),
         })
     vids.sort(key=lambda x: x["published"], reverse=True)
     cutoff = now() - timedelta(hours=48)
@@ -190,6 +193,35 @@ def refresh_details(state, cid):
     ch["top"] = sorted([v for v in vids if v["published"] and parse(v["published"]) >= now() - timedelta(days=7)]
                        or vids[:6], key=lambda x: x["views"], reverse=True)[:6]
     ch["detail_at"] = iso(now())
+
+
+EN_REGIONS = {"US", "GB", "CA", "AU"}
+EN_WORDS = {"the", "you", "your", "this", "that", "my", "i", "me", "when", "how", "what", "why", "of", "to",
+            "and", "is", "it", "for", "in", "with", "on", "he", "she", "they", "we", "can", "be", "was",
+            "his", "her", "a", "an", "are", "do", "don't", "not", "just", "who", "will", "never", "best"}
+
+
+def detect_lang(ch):
+    """'en', 'other' or 'unknown'. Uses YouTube's audio-language tags first, then reads the titles."""
+    vids = ch.get("top", [])
+    tags = [v.get("lang", "") for v in vids if v.get("lang")]
+    if tags:
+        en = sum(1 for t in tags if t.startswith("en"))
+        return "en" if en / len(tags) >= 0.5 else "other"
+    text = " ".join(v.get("title", "") for v in vids) + " " + (ch.get("title") or "")
+    letters = [c for c in text if c.isalpha()]
+    if len(letters) < 8:
+        return "unknown"
+    latin = sum(1 for c in letters if c.isascii())
+    if latin / len(letters) < 0.85:
+        return "other"
+    words = [w.strip("#!?.,:;\"'()").lower() for w in text.split()]
+    hits = sum(1 for w in words if w in EN_WORDS)
+    if hits >= 2 or (words and hits / len(words) >= 0.08):
+        return "en"
+    if ch.get("country") in EN_REGIONS:
+        return "en"
+    return "other" if len(words) >= 6 else "unknown"
 
 
 def realtime_48h(ch):
@@ -267,6 +299,7 @@ def main():
             "shorts": ch.get("shorts"), "videos": ch.get("videos"), "avg": ch.get("avg", 0),
             "rt48": ch.get("rt48", 0), "rt_kind": ch.get("rt_kind", "est"),
             "last_upload": ch.get("last_upload"), "first_seen": ch.get("first_seen"),
+            "lang": detect_lang(ch),
             "top": ch.get("top", []),
         })
     out.sort(key=lambda c: c["rt48"], reverse=True)
