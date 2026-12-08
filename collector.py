@@ -279,32 +279,63 @@ def refresh_details(state, cid):
 
 
 EN_REGIONS = {"US", "GB", "CA", "AU"}
-EN_WORDS = {"the", "you", "your", "this", "that", "my", "i", "me", "when", "how", "what", "why", "of", "to",
-            "and", "is", "it", "for", "in", "with", "on", "he", "she", "they", "we", "can", "be", "was",
-            "his", "her", "a", "an", "are", "do", "don't", "not", "just", "who", "will", "never", "best"}
+EN_WORDS = {"the", "you", "your", "this", "that", "my", "i", "i'm", "it's", "when", "how", "what", "why", "of",
+            "to", "and", "is", "it", "for", "with", "they", "we", "can", "be", "his", "she", "are", "don't", "not",
+            "just", "who", "will", "never", "best", "from", "have", "has", "all", "out", "if", "at", "up", "did",
+            "ever", "try", "should", "would", "every", "get", "got", "gets", "make", "made", "into", "only", "first",
+            "after", "before", "these", "those", "their", "there", "where", "which", "been", "were", "because",
+            "about", "them", "him", "our", "than", "then", "too", "really", "guy", "girl", "kids", "mom", "dad"}
+OTHER_WORDS = {
+    # Spanish
+    "el", "la", "los", "las", "que", "por", "para", "con", "una", "del", "mi", "se", "lo", "cuando", "como",
+    "si", "pero", "muy", "más", "mas", "y", "es", "en", "de", "le", "su", "al", "tu", "yo", "este", "esta",
+    "eso", "fue", "hay", "porque", "todo", "nunca", "mejor", "así", "qué", "cómo", "mí", "también",
+    # Portuguese
+    "o", "os", "não", "nao", "com", "um", "uma", "do", "da", "dos", "das", "meu", "minha", "você", "voce",
+    "é", "isso", "ele", "ela", "mais", "quem", "seu", "sua",
+    # French
+    "les", "des", "une", "un", "est", "et", "pour", "avec", "dans", "qui", "mon", "ma", "c'est", "je",
+    "il", "elle", "quand", "pas", "sur", "ce", "mes",
+    # German
+    "der", "die", "das", "und", "ist", "nicht", "ich", "mit", "ein", "eine", "wenn", "auf", "für", "sie",
+    "du", "was", "so", "zu", "den", "wie",
+    # Italian
+    "il", "che", "di", "per", "non", "sono", "questo", "gli", "della",
+    # Indonesian / Malay
+    "yang", "dan", "ini", "itu", "ke", "di", "dari", "aku", "kamu", "tidak", "ada", "saya", "sama", "bisa",
+    # Turkish
+    "bir", "ve", "bu", "için", "çok", "ne",
+}
+ACCENTS = set("áéíóúñ¿¡ãõçâêôàèìòùäöüßğışœÁÉÍÓÚÑÃÕÇÂÊÔÀÈÌÒÙÄÖÜ")
 
 
 def detect_lang(ch):
-    """'en', 'other' or 'unknown'. Uses YouTube's audio-language tags first, then reads the titles."""
+    """'en', 'other' or 'unknown'. Reads the titles first (YouTube's language tags are often wrong)."""
     vids = ch.get("top", [])
-    tags = [v.get("lang", "") for v in vids if v.get("lang")]
-    if tags:
-        en = sum(1 for t in tags if t.startswith("en"))
-        return "en" if en / len(tags) >= 0.5 else "other"
     text = " ".join(v.get("title", "") for v in vids) + " " + (ch.get("title") or "")
     letters = [c for c in text if c.isalpha()]
-    if len(letters) < 8:
-        return "unknown"
-    latin = sum(1 for c in letters if c.isascii())
-    if latin / len(letters) < 0.85:
+    if len(letters) >= 8:
+        latin = sum(1 for c in letters if c.isascii() or c in ACCENTS)
+        if latin / len(letters) < 0.85:
+            return "other"                      # Hindi, Arabic, Japanese, Cyrillic, etc.
+    words = [w.strip("#!?.,:;\"'()[]{}…¿¡-").lower() for w in text.split()]
+    words = [w for w in words if w]
+    en = sum(1 for w in words if w in EN_WORDS)
+    other = sum(1 for w in words if w in OTHER_WORDS) + min(6, sum(1 for c in text if c in ACCENTS))
+    if en >= 2 and en >= 1.5 * other:
+        return "en"
+    if other >= 2 and other > en:
         return "other"
-    words = [w.strip("#!?.,:;\"'()").lower() for w in text.split()]
-    hits = sum(1 for w in words if w in EN_WORDS)
-    if hits >= 2 or (words and hits / len(words) >= 0.08):
+    # titles didn't settle it: fall back to YouTube's tags, then the channel's country
+    tags = [v.get("lang", "") for v in vids if v.get("lang")]
+    if tags:
+        return "en" if sum(1 for t in tags if t.startswith("en")) / len(tags) >= 0.5 else "other"
+    country = ch.get("country")
+    if country in EN_REGIONS:
         return "en"
-    if ch.get("country") in EN_REGIONS:
-        return "en"
-    return "other" if len(words) >= 6 else "unknown"
+    if country:
+        return "other"
+    return "unknown"
 
 
 def realtime_48h(ch):
