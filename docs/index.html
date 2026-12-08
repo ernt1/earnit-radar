@@ -3,9 +3,11 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Earnit Radar — Shorts channels doing 10M+ in 48h</title>
+<title>Earnit Radar</title>
+<link rel="icon" type="image/png" href="logo.png">
+<link rel="apple-touch-icon" href="logo.png">
 <link rel="preconnect" href="https://fonts.googleapis.com">
-<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=Geist:wght@300;400;500&display=swap" rel="stylesheet">
 <style>
   :root{
     --ink:#0B0B0C; --ink2:#3A3A3F; --mute:#86868C; --line:#E4E2DD; --paper:#F7F6F3; --card:#FFFFFF;
@@ -13,7 +15,7 @@
   }
   *{box-sizing:border-box;margin:0;padding:0}
   body{font-family:"Inter Tight",system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
-  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  .num{font-variant-numeric:tabular-nums;letter-spacing:-.01em}
   a{color:inherit;text-decoration:none}
 
   /* top bar */
@@ -30,7 +32,12 @@
   main{max-width:1280px;margin:0 auto;padding:36px 28px 80px}
   h1{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
   h1 span{color:var(--red)}
-  .sub{margin-top:10px;color:var(--ink2);font-size:16px;max-width:640px}
+  .hero{text-align:center;padding:24px 0 8px}
+  .sub{margin:0 auto;color:var(--ink2);font-size:18px;max-width:800px;line-height:1.55;text-wrap:balance}
+  .cta{display:inline-flex;align-items:center;gap:10px;margin-top:22px;background:var(--red);color:#fff;font-weight:700;font-size:16px;padding:15px 28px;border-radius:4px;box-shadow:0 6px 20px rgba(215,20,26,.25);transition:transform .15s,box-shadow .15s}
+  .cta:hover{transform:translateY(-1px);box-shadow:0 10px 28px rgba(215,20,26,.35)}
+  .cta span{transition:transform .15s}.cta:hover span{transform:translateX(3px)}
+  .pill{cursor:help}
 
   /* filters */
   .filters{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;grid-template-columns:auto 1fr auto auto auto;gap:18px 26px;align-items:end}
@@ -58,12 +65,12 @@
   .avatar{width:44px;height:44px;border-radius:50%;background:#ddd;object-fit:cover;flex:none}
   .name{font-weight:800;font-size:18px;line-height:1.2;display:flex;align-items:center;gap:8px}
   .name a:hover{text-decoration:underline}
-  .rank{font-family:"JetBrains Mono";font-size:12px;color:var(--mute);font-weight:700}
+  .rank{font-size:12px;color:var(--mute);font-weight:700;font-variant-numeric:tabular-nums}
   .handle{font-size:13px;color:var(--mute);margin-top:3px}
   .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:16px;gap:10px}
-  .stat .v{font-family:"JetBrains Mono";font-weight:700;font-size:20px;letter-spacing:-.02em}
-  .stat .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:4px}
-  .stat.hero .v{color:var(--red);font-size:24px}
+  .stat .v{font-family:"Geist",sans-serif;font-weight:300;font-size:26px;letter-spacing:-.03em;font-variant-numeric:tabular-nums;line-height:1}
+  .stat .k{font-size:10.5px;font-weight:600;letter-spacing:.1em;margin-top:8px;text-transform:uppercase;color:var(--mute)}
+  .stat.main .v{color:var(--red);font-weight:400;font-size:30px}
   .pill{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:2px;vertical-align:middle;margin-left:4px}
   .pill.est{background:var(--paper);color:var(--mute);border:1px solid var(--line)}
   .pill.live{background:var(--red-soft);color:var(--red)}
@@ -74,7 +81,7 @@
   .short{flex:0 0 118px;display:block}
   .thumb{position:relative;width:118px;aspect-ratio:9/16;border-radius:4px;overflow:hidden;background:#111}
   .thumb img{width:100%;height:100%;object-fit:cover}
-  .thumb .vw{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-family:"JetBrains Mono";font-size:11px;font-weight:700;padding:3px 6px;border-radius:2px}
+  .thumb .vw{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-size:12px;font-weight:700;font-variant-numeric:tabular-nums;padding:3px 6px;border-radius:2px}
   .short .t{font-size:12px;font-weight:600;margin-top:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
   .short .a{font-size:11px;color:var(--mute);margin-top:2px}
 
@@ -100,8 +107,10 @@
 </div></div>
 
 <main>
-  <h1>The <span>10M</span> Club.</h1>
-  <p class="sub">Shorts-first YouTube channels pulling the biggest views in the last 48 hours. Find the niche, study the format, build the channel.</p>
+  <section class="hero">
+    <p class="sub">Shorts-first channels pulling millions of views in the last 48 hours, refreshed every 3 hours. Filter it down, find your niche, study what's working.</p>
+    <a class="cta" id="earnitLink" href="#" target="_blank" rel="noopener">Apply to join Earnit <span>&rarr;</span></a>
+  </section>
 
   <section class="filters">
     <div class="f">
@@ -157,10 +166,11 @@
   <div id="list"><div class="loading">Loading channels…</div></div>
   <div id="sentinel"></div>
 </main>
-<footer>Earnit Radar · Data from the YouTube Data API · "Est." = views on Shorts posted in the last 48h, until 48h of tracking makes it exact.</footer>
+<footer>&copy; Earnit Media</footer>
 
 <script>
 const PAGE = 15;
+const EARNIT_URL = "https://earnitmedia.com/";   // <- paste your Earnit website link here, e.g. "https://yoursite.com"
 let ALL = [], VIEW = [], shown = 0, maxUploads = 1;
 const S = { minViews: 10000000, minUp: 1, maxUp: Infinity, age: 0, sort: "rt48", q: "", lang: "en" };
 const $ = id => document.getElementById(id);
@@ -173,7 +183,7 @@ const fmt = n => {
   return String(n);
 };
 const days = iso => iso ? Math.max(0, Math.floor((Date.now() - new Date(iso)) / 864e5)) : null;
-const ageLabel = d => d == null ? "—" : d < 1 ? "<1D" : d < 60 ? d + "D" : d < 730 ? Math.floor(d/30.4) + "MO" : Math.floor(d/365) + "Y";
+const ageLabel = d => d == null ? "—" : d < 1 ? "<1d" : d < 60 ? d + "d" : d < 730 ? Math.floor(d/30.4) + "mo" : Math.floor(d/365) + "y";
 const ago = iso => { const d = (Date.now() - new Date(iso))/1000; if (d<3600) return Math.max(1,Math.floor(d/60))+"m ago"; if (d<86400) return Math.floor(d/3600)+"h ago"; return Math.floor(d/86400)+"d ago"; };
 const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
 
@@ -226,7 +236,7 @@ function card(c, i) {
         <span class="badge">Created ${c.created ? new Date(c.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "—"}</span>
       </div>
       <div class="stats">
-        <div class="stat hero"><div class="v">${fmt(c.rt48)}</div><div class="k">48h views<span class="pill ${c.rt_kind==="exact"?"live":"est"}">${c.rt_kind==="exact"?"LIVE":"EST"}</span></div></div>
+        <div class="stat main"><div class="v">${fmt(c.rt48)}</div><div class="k">48h views<span class="pill ${c.rt_kind==="exact"?"live":"est"}" title="${c.rt_kind==="exact"?"Exact views gained across the whole channel in the last 48h":"Estimate: views on Shorts posted in the last 48h. Turns LIVE after 48h of tracking."}">${c.rt_kind==="exact"?"LIVE":"EST"}</span></div></div>
         <div class="stat"><div class="v">${fmt(c.avg)}</div><div class="k">Avg views</div></div>
         <div class="stat"><div class="v">${c.shorts?.toLocaleString() ?? "—"}</div><div class="k">Shorts</div></div>
         <div class="stat"><div class="v">${ageLabel(d)}</div><div class="k">Channel age</div></div>
@@ -243,6 +253,7 @@ function more() {
   shown += slice.length;
 }
 
+if (EARNIT_URL) $("earnitLink").href = EARNIT_URL; else $("earnitLink").remove();
 new IntersectionObserver(e => { if (e[0].isIntersecting) more(); }, { rootMargin: "800px" }).observe($("sentinel"));
 
 // controls
@@ -266,7 +277,8 @@ fetch("data.json?t=" + Date.now()).then(r => r.json()).then(d => {
   maxUploads = Math.max(1, ...ALL.map(c => c.shorts || 0));
   $("maxUpRange").max = maxUploads; $("maxUp").max = maxUploads;
   $("maxUpRange").value = maxUploads; $("maxUp").value = maxUploads; S.maxUp = maxUploads;
-  $("updated").textContent = "Updated " + ago(d.updated) + " · " + ALL.length.toLocaleString() + " channels tracked";
+  const tick = () => $("updated").textContent = "Updated " + ago(d.updated) + " · " + ALL.length.toLocaleString() + " channels tracked";
+  tick(); setInterval(tick, 30000);
   const exact = ALL.filter(c => c.rt_kind === "exact").length;
   $("note").textContent = exact ? `${exact} with live 48h data` : "48h figures are estimates until tracking passes 48h";
   apply();
