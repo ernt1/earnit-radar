@@ -1,0 +1,268 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Earnit Radar — Shorts channels doing 10M+ in 48h</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@400;500;600;700;800&family=JetBrains+Mono:wght@500;700&display=swap" rel="stylesheet">
+<style>
+  :root{
+    --ink:#0B0B0C; --ink2:#3A3A3F; --mute:#86868C; --line:#E4E2DD; --paper:#F7F6F3; --card:#FFFFFF;
+    --red:#D7141A; --red-soft:#FCE9E9;
+  }
+  *{box-sizing:border-box;margin:0;padding:0}
+  body{font-family:"Inter Tight",system-ui,sans-serif;background:var(--paper);color:var(--ink);-webkit-font-smoothing:antialiased}
+  .mono{font-family:"JetBrains Mono",ui-monospace,monospace}
+  a{color:inherit;text-decoration:none}
+
+  /* top bar */
+  .bar{position:sticky;top:0;z-index:20;background:rgba(247,246,243,.92);backdrop-filter:blur(8px);border-bottom:1px solid var(--line)}
+  .bar-in{max-width:1280px;margin:0 auto;padding:14px 28px;display:flex;align-items:center;gap:14px}
+  .logo{height:30px;width:auto;display:block}
+  .wordmark{font-weight:800;letter-spacing:.08em;font-size:18px}
+  .wordmark b{color:var(--red)}
+  .tag{font-size:11px;font-weight:700;letter-spacing:.14em;text-transform:uppercase;border:1px solid var(--ink);padding:4px 8px;border-radius:2px}
+  .updated{margin-left:auto;font-size:12px;color:var(--mute);display:flex;align-items:center;gap:8px}
+  .dot{width:8px;height:8px;border-radius:50%;background:var(--red);box-shadow:0 0 0 0 rgba(215,20,26,.6);animation:p 1.8s infinite}
+  @keyframes p{70%{box-shadow:0 0 0 8px rgba(215,20,26,0)}100%{box-shadow:0 0 0 0 rgba(215,20,26,0)}}
+
+  main{max-width:1280px;margin:0 auto;padding:36px 28px 80px}
+  h1{font-size:44px;font-weight:800;letter-spacing:-.02em;line-height:1.05}
+  h1 span{color:var(--red)}
+  .sub{margin-top:10px;color:var(--ink2);font-size:16px;max-width:640px}
+
+  /* filters */
+  .filters{margin-top:28px;background:var(--card);border:1px solid var(--line);border-radius:6px;padding:18px;display:grid;grid-template-columns:auto 1fr auto auto;gap:18px 26px;align-items:end}
+  .f label{display:block;font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--mute);margin-bottom:8px}
+  .seg{display:inline-flex;border:1px solid var(--ink);border-radius:3px;overflow:hidden}
+  .seg button{font:inherit;font-weight:700;font-size:14px;padding:9px 16px;background:#fff;border:0;cursor:pointer;color:var(--ink)}
+  .seg button+button{border-left:1px solid var(--ink)}
+  .seg button.on{background:var(--ink);color:#fff}
+  .seg button.on.red{background:var(--red)}
+  select,input[type=search]{font:inherit;font-size:14px;font-weight:600;padding:9px 12px;border:1px solid var(--line);border-radius:3px;background:#fff;color:var(--ink);min-width:160px}
+  input[type=search]{width:100%}
+  .range{display:flex;align-items:center;gap:10px}
+  .range input[type=number]{font:inherit;font-weight:700;width:86px;padding:8px 10px;border:1px solid var(--line);border-radius:3px}
+  .range input[type=range]{flex:1;accent-color:var(--red)}
+  .span2{grid-column:span 2}
+
+  .meta{display:flex;justify-content:space-between;align-items:center;margin:26px 2px 12px;font-size:13px;color:var(--mute)}
+  .meta strong{color:var(--ink)}
+
+  /* cards */
+  .card{background:var(--card);border:1px solid var(--line);border-radius:6px;display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);margin-bottom:14px;overflow:hidden;transition:border-color .15s}
+  .card:hover{border-color:var(--ink)}
+  .left{padding:20px 22px;border-right:1px solid var(--line);display:flex;flex-direction:column;gap:18px}
+  .head{display:flex;gap:12px;align-items:center}
+  .avatar{width:44px;height:44px;border-radius:50%;background:#ddd;object-fit:cover;flex:none}
+  .name{font-weight:800;font-size:18px;line-height:1.2;display:flex;align-items:center;gap:8px}
+  .name a:hover{text-decoration:underline}
+  .rank{font-family:"JetBrains Mono";font-size:12px;color:var(--mute);font-weight:700}
+  .handle{font-size:13px;color:var(--mute);margin-top:3px}
+  .stats{display:grid;grid-template-columns:repeat(4,1fr);border-top:1px solid var(--line);padding-top:16px;gap:10px}
+  .stat .v{font-family:"JetBrains Mono";font-weight:700;font-size:20px;letter-spacing:-.02em}
+  .stat .k{font-size:11px;font-weight:700;letter-spacing:.08em;text-transform:uppercase;color:var(--mute);margin-top:4px}
+  .stat.hero .v{color:var(--red);font-size:24px}
+  .pill{display:inline-block;font-size:10px;font-weight:800;letter-spacing:.08em;padding:2px 6px;border-radius:2px;vertical-align:middle;margin-left:4px}
+  .pill.est{background:var(--paper);color:var(--mute);border:1px solid var(--line)}
+  .pill.live{background:var(--red-soft);color:var(--red)}
+  .badges{display:flex;gap:6px;flex-wrap:wrap}
+  .badge{font-size:11px;font-weight:700;padding:4px 8px;border:1px solid var(--line);border-radius:2px;color:var(--ink2)}
+  .badge.new{border-color:var(--red);color:var(--red)}
+  .right{padding:16px;display:flex;gap:10px;overflow-x:auto}
+  .short{flex:0 0 118px;display:block}
+  .thumb{position:relative;width:118px;aspect-ratio:9/16;border-radius:4px;overflow:hidden;background:#111}
+  .thumb img{width:100%;height:100%;object-fit:cover}
+  .thumb .vw{position:absolute;left:6px;bottom:6px;background:rgba(0,0,0,.78);color:#fff;font-family:"JetBrains Mono";font-size:11px;font-weight:700;padding:3px 6px;border-radius:2px}
+  .short .t{font-size:12px;font-weight:600;margin-top:6px;line-height:1.3;display:-webkit-box;-webkit-line-clamp:2;-webkit-box-orient:vertical;overflow:hidden}
+  .short .a{font-size:11px;color:var(--mute);margin-top:2px}
+
+  .empty,.loading{text-align:center;padding:70px 20px;color:var(--mute);border:1px dashed var(--line);border-radius:6px;background:#fff}
+  #sentinel{height:40px}
+  footer{text-align:center;color:var(--mute);font-size:12px;padding:20px}
+
+  @media (max-width:900px){
+    h1{font-size:32px}
+    .filters{grid-template-columns:1fr}
+    .span2{grid-column:auto}
+    .card{grid-template-columns:1fr}
+    .left{border-right:0;border-bottom:1px solid var(--line)}
+    .stats{grid-template-columns:repeat(2,1fr)}
+  }
+</style>
+</head>
+<body>
+<div class="bar"><div class="bar-in">
+  <img class="logo" src="logo.png" alt="Earnit" onerror="this.replaceWith(Object.assign(document.createElement('div'),{className:'wordmark',innerHTML:'EARN<b>IT</b>'}))">
+  <span class="tag">Radar</span>
+  <div class="updated"><span class="dot"></span><span id="updated">Loading…</span></div>
+</div></div>
+
+<main>
+  <h1>The <span>10M</span> Club.</h1>
+  <p class="sub">Shorts-first YouTube channels pulling the biggest views in the last 48 hours. Find the niche, study the format, build the channel.</p>
+
+  <section class="filters">
+    <div class="f">
+      <label>Views · last 48h</label>
+      <div class="seg" id="views">
+        <button data-v="10000000" class="on red">10M+</button>
+        <button data-v="1000000">1M+</button>
+        <button data-v="0">Any</button>
+      </div>
+    </div>
+    <div class="f">
+      <label>Shorts uploaded</label>
+      <div class="range">
+        <input type="number" id="minUp" min="1" value="1">
+        <input type="range" id="maxUpRange" min="1" value="1">
+        <input type="number" id="maxUp" min="1" value="1">
+      </div>
+    </div>
+    <div class="f">
+      <label>Channel age</label>
+      <select id="age">
+        <option value="0">Any age</option>
+        <option value="30">Under 30 days</option>
+        <option value="90">Under 3 months</option>
+        <option value="180">Under 6 months</option>
+        <option value="365">Under 1 year</option>
+      </select>
+    </div>
+    <div class="f">
+      <label>Sort by</label>
+      <select id="sort">
+        <option value="rt48">48h views</option>
+        <option value="avg">Avg views</option>
+        <option value="young">Newest channel</option>
+        <option value="fewest">Fewest uploads</option>
+        <option value="subs">Subscribers</option>
+      </select>
+    </div>
+    <div class="f span2" style="grid-column:1/-1">
+      <input type="search" id="q" placeholder="Search channel name, @handle or video title…">
+    </div>
+  </section>
+
+  <div class="meta"><div><strong id="count">0</strong> channels match</div><div id="note"></div></div>
+  <div id="list"><div class="loading">Loading channels…</div></div>
+  <div id="sentinel"></div>
+</main>
+<footer>Earnit Radar · Data from the YouTube Data API · "Est." = views on Shorts posted in the last 48h, until 48h of tracking makes it exact.</footer>
+
+<script>
+const PAGE = 15;
+let ALL = [], VIEW = [], shown = 0, maxUploads = 1;
+const S = { minViews: 10000000, minUp: 1, maxUp: Infinity, age: 0, sort: "rt48", q: "" };
+const $ = id => document.getElementById(id);
+
+const fmt = n => {
+  if (n == null) return "—";
+  if (n >= 1e9) return (n/1e9).toFixed(n>=1e10?0:1).replace(/\.0$/,"") + "B";
+  if (n >= 1e6) return (n/1e6).toFixed(n>=1e7?1:2).replace(/\.?0+$/,"") + "M";
+  if (n >= 1e3) return (n/1e3).toFixed(n>=1e4?0:1).replace(/\.0$/,"") + "K";
+  return String(n);
+};
+const days = iso => iso ? Math.max(0, Math.floor((Date.now() - new Date(iso)) / 864e5)) : null;
+const ageLabel = d => d == null ? "—" : d < 1 ? "<1D" : d < 60 ? d + "D" : d < 730 ? Math.floor(d/30.4) + "MO" : Math.floor(d/365) + "Y";
+const ago = iso => { const d = (Date.now() - new Date(iso))/1000; if (d<3600) return Math.max(1,Math.floor(d/60))+"m ago"; if (d<86400) return Math.floor(d/3600)+"h ago"; return Math.floor(d/86400)+"d ago"; };
+const esc = s => String(s ?? "").replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+
+function apply() {
+  const q = S.q.trim().toLowerCase();
+  VIEW = ALL.filter(c =>
+    c.rt48 >= S.minViews &&
+    c.shorts >= S.minUp && c.shorts <= S.maxUp &&
+    (!S.age || (days(c.created) ?? 1e9) <= S.age) &&
+    (!q || (c.title||"").toLowerCase().includes(q) || (c.handle||"").toLowerCase().includes(q) ||
+      (c.top||[]).some(v => (v.title||"").toLowerCase().includes(q)))
+  );
+  const by = {
+    rt48: (a,b) => b.rt48 - a.rt48,
+    avg: (a,b) => b.avg - a.avg,
+    young: (a,b) => new Date(b.created) - new Date(a.created),
+    fewest: (a,b) => a.shorts - b.shorts,
+    subs: (a,b) => (b.subs||0) - (a.subs||0),
+  }[S.sort];
+  VIEW.sort(by);
+  $("count").textContent = VIEW.length.toLocaleString();
+  $("list").innerHTML = VIEW.length ? "" : `<div class="empty">No channels match these filters right now. Try 1M+ or widen the upload range.</div>`;
+  shown = 0; more();
+}
+
+function card(c, i) {
+  const d = days(c.created);
+  const isNew = d != null && d <= 90;
+  const shorts = (c.top||[]).map(v => `
+    <a class="short" href="https://www.youtube.com/shorts/${esc(v.id)}" target="_blank" rel="noopener">
+      <div class="thumb"><img loading="lazy" src="https://i.ytimg.com/vi/${esc(v.id)}/hqdefault.jpg" alt=""><span class="vw">${fmt(v.views)}</span></div>
+      <div class="t">${esc(v.title)}</div>
+      <div class="a">${v.published ? ago(v.published) : ""}</div>
+    </a>`).join("");
+  const url = c.handle ? `https://www.youtube.com/${esc(c.handle)}/shorts` : `https://www.youtube.com/channel/${esc(c.id)}/shorts`;
+  return `<article class="card">
+    <div class="left">
+      <div class="head">
+        <img class="avatar" loading="lazy" src="${esc(c.thumb)}" alt="">
+        <div style="min-width:0">
+          <div class="name"><span class="rank">#${i+1}</span><a href="${url}" target="_blank" rel="noopener">${esc(c.title)}</a></div>
+          <div class="handle">${esc(c.handle||"")}${c.subs!=null?" · "+fmt(c.subs)+" subs":""}${c.country?" · "+esc(c.country):""}</div>
+        </div>
+      </div>
+      <div class="badges">
+        ${isNew ? `<span class="badge new">NEW CHANNEL</span>` : ""}
+        ${c.last_upload ? `<span class="badge">Last upload ${ago(c.last_upload)}</span>` : ""}
+        <span class="badge">Created ${c.created ? new Date(c.created).toLocaleDateString("en-GB",{day:"numeric",month:"short",year:"numeric"}) : "—"}</span>
+      </div>
+      <div class="stats">
+        <div class="stat hero"><div class="v">${fmt(c.rt48)}</div><div class="k">48h views<span class="pill ${c.rt_kind==="exact"?"live":"est"}">${c.rt_kind==="exact"?"LIVE":"EST"}</span></div></div>
+        <div class="stat"><div class="v">${fmt(c.avg)}</div><div class="k">Avg views</div></div>
+        <div class="stat"><div class="v">${c.shorts?.toLocaleString() ?? "—"}</div><div class="k">Shorts</div></div>
+        <div class="stat"><div class="v">${ageLabel(d)}</div><div class="k">Channel age</div></div>
+      </div>
+    </div>
+    <div class="right">${shorts || `<div class="empty" style="flex:1;padding:30px">No recent Shorts</div>`}</div>
+  </article>`;
+}
+
+function more() {
+  if (shown >= VIEW.length) return;
+  const slice = VIEW.slice(shown, shown + PAGE);
+  $("list").insertAdjacentHTML("beforeend", slice.map((c, k) => card(c, shown + k)).join(""));
+  shown += slice.length;
+}
+
+new IntersectionObserver(e => { if (e[0].isIntersecting) more(); }, { rootMargin: "800px" }).observe($("sentinel"));
+
+// controls
+$("views").addEventListener("click", e => {
+  const b = e.target.closest("button"); if (!b) return;
+  [...$("views").children].forEach(x => x.classList.remove("on","red"));
+  b.classList.add("on"); if (b.dataset.v === "10000000") b.classList.add("red");
+  S.minViews = +b.dataset.v; apply();
+});
+const syncMax = v => { S.maxUp = +v; $("maxUp").value = v; $("maxUpRange").value = v; apply(); };
+$("maxUpRange").addEventListener("input", e => syncMax(e.target.value));
+$("maxUp").addEventListener("change", e => syncMax(Math.max(1, +e.target.value || 1)));
+$("minUp").addEventListener("change", e => { S.minUp = Math.max(1, +e.target.value || 1); apply(); });
+$("age").addEventListener("change", e => { S.age = +e.target.value; apply(); });
+$("sort").addEventListener("change", e => { S.sort = e.target.value; apply(); });
+let t; $("q").addEventListener("input", e => { clearTimeout(t); t = setTimeout(() => { S.q = e.target.value; apply(); }, 150); });
+
+fetch("data.json?t=" + Date.now()).then(r => r.json()).then(d => {
+  ALL = d.channels || [];
+  maxUploads = Math.max(1, ...ALL.map(c => c.shorts || 0));
+  $("maxUpRange").max = maxUploads; $("maxUp").max = maxUploads;
+  $("maxUpRange").value = maxUploads; $("maxUp").value = maxUploads; S.maxUp = maxUploads;
+  $("updated").textContent = "Updated " + ago(d.updated) + " · " + ALL.length.toLocaleString() + " channels tracked";
+  const exact = ALL.filter(c => c.rt_kind === "exact").length;
+  $("note").textContent = exact ? `${exact} with live 48h data` : "48h figures are estimates until tracking passes 48h";
+  apply();
+}).catch(() => {
+  $("list").innerHTML = `<div class="empty">No data yet. Run the collector once (GitHub → Actions → Collect → Run workflow), then refresh.</div>`;
+  $("updated").textContent = "Waiting for first run";
+});
+</script>
+</body>
+</html>
